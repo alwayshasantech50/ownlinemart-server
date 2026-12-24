@@ -10,9 +10,13 @@ import { validateRegistration } from "../modules/auth/auth.validation.js";
 export const createAuth = (db, client) => {
     const authURL = process.env.BETTER_AUTH_URL;
     const secret = process.env.BETTER_AUTH_SECRET;
+
     const clientURL = process.env.CLIENT_URL
         ?.trim()
         .replace(/\/+$/, "");
+
+    const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
     if (!authURL || !secret || !clientURL) {
         throw new Error(
@@ -23,6 +27,12 @@ export const createAuth = (db, client) => {
     if (secret.length < 32) {
         throw new Error(
             "BETTER_AUTH_SECRET must contain at least 32 characters."
+        );
+    }
+
+    if (!googleClientId || !googleClientSecret) {
+        throw new Error(
+            "Google authentication environment variables are missing."
         );
     }
 
@@ -45,6 +55,28 @@ export const createAuth = (db, client) => {
             maxPasswordLength: 128,
             requireEmailVerification: false,
             autoSignIn: false,
+        },
+
+        socialProviders: {
+            google: {
+                clientId: googleClientId,
+                clientSecret: googleClientSecret,
+            },
+        },
+
+        account: {
+            accountLinking: {
+                enabled: false,
+            },
+        },
+
+        session: {
+            expiresIn: 60 * 60 * 24 * 7,
+            updateAge: 60 * 60 * 24,
+
+            cookieCache: {
+                enabled: false,
+            },
         },
 
         user: {
