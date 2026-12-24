@@ -1,32 +1,25 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
+import "dotenv/config";
 
-dotenv.config();
+import express from "express";
+
+import {
+    configureApp,
+} from "./src/app.js";
 
 const app = express();
-const port = process.env.PORT || 7000;
 
-app.use(
-    cors({
-        origin: process.env.CLIENT_URL,
-        credentials: true,
-    })
+const port = Number(
+    process.env.PORT || 7000
 );
 
-app.use(express.json());
+configureApp(app);
 
-app.get("/", (_req, res) => {
-    res.send("OwnlineMart server is running");
-});
-
-app.get("/api/health", (_req, res) => {
-    res.status(200).send({
-        success: true,
-        message: "OwnlineMart API is healthy",
+if (!process.env.VERCEL) {
+    app.listen(port, () => {
+        console.log(
+            `Server is running on http://localhost:${port}`
+        );
     });
-});
+}
 
-app.listen(port, () => {
-    console.log(`Server is running on http://localhost:${port}`);
-});
+export default app;
