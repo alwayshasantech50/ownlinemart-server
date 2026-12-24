@@ -6,13 +6,19 @@ import {
     configureApp,
 } from "./src/app.js";
 
-const app = express();
+import {
+    connectDatabase,
+} from "./src/config/database.js";
 
 const port = Number(
     process.env.PORT || 7000
 );
 
-configureApp(app);
+const database = await connectDatabase();
+
+const app = express();
+
+configureApp(app, database);
 
 if (!process.env.VERCEL) {
     app.listen(port, () => {
