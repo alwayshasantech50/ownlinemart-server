@@ -1,5 +1,6 @@
 import {
     validateSellerApplication,
+    validateApplicationDecision,
 } from "./seller-application.validation.js";
 
 import {
@@ -7,7 +8,15 @@ import {
     submitSellerApplication,
 } from "./seller-application.service.js";
 
-export const createSellerApplicationController = (db) => {
+import {
+    listSellerApplications,
+    reviewSellerApplication,
+} from "./seller-review.service.js";
+
+export const createSellerApplicationController = (
+    db,
+    client
+) => {
     const getApplication = async (req, res) => {
         const application = await getOwnApplication(
             db,
@@ -30,9 +39,7 @@ export const createSellerApplicationController = (db) => {
 
         const application = await submitSellerApplication(
             db,
-
             req.user.id,
-
             values
         );
 
@@ -46,8 +53,53 @@ export const createSellerApplicationController = (db) => {
         });
     };
 
+    const getAdminApplications = async (req, res) => {
+        const result = await listSellerApplications(
+            db,
+            req.query
+        );
+
+        res.send({
+            success: true,
+
+            ...result,
+        });
+    };
+
+    const reviewApplication = async (req, res) => {
+        const values = validateApplicationDecision(
+            req.body
+        );
+
+        const application = await reviewSellerApplication(
+            db,
+
+            client,
+
+            req.user.id,
+
+            req.params.id,
+
+            values
+        );
+
+        res.send({
+            success: true,
+
+            message:
+                `Seller application ${values.decision} successfully.`,
+
+            application,
+        });
+    };
+
     return {
         getApplication,
+
         submitApplication,
+
+        getAdminApplications,
+
+        reviewApplication,
     };
 };

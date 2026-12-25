@@ -6,6 +6,7 @@ import {
 
 import {
     verifyBuyer,
+    verifyAdmin,
     verifyRole,
 } from "../../middlewares/verifyRoles.js";
 
@@ -19,6 +20,7 @@ import {
 
 export const createSellerApplicationRouter = (
     db,
+    client,
     auth
 ) => {
     const router = express.Router();
@@ -30,8 +32,16 @@ export const createSellerApplicationRouter = (
 
     const {
         getApplication,
+
         submitApplication,
-    } = createSellerApplicationController(db);
+
+        getAdminApplications,
+
+        reviewApplication,
+    } = createSellerApplicationController(
+        db,
+        client
+    );
 
     router.get(
         "/me",
@@ -54,6 +64,26 @@ export const createSellerApplicationRouter = (
         verifyBuyer,
 
         submitApplication
+    );
+
+    router.get(
+        "/admin",
+
+        verifyToken,
+
+        verifyAdmin,
+
+        getAdminApplications
+    );
+
+    router.patch(
+        "/admin/:id",
+
+        verifyToken,
+
+        verifyAdmin,
+
+        reviewApplication
     );
 
     return router;

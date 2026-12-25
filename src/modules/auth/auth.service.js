@@ -32,7 +32,11 @@ const getIdCandidates = (id) => {
     return [id];
 };
 
-export const findAuthUserById = async (db, userId) => {
+export const findAuthUserById = async (
+    db,
+    userId,
+    session
+) => {
     const ids = getIdCandidates(userId);
 
     if (!ids.length) {
@@ -47,6 +51,8 @@ export const findAuthUserById = async (db, userId) => {
         },
         {
             projection: ACCOUNT_PROJECTION,
+
+            ...(session ? { session } : {}),
         }
     );
 };

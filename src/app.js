@@ -82,7 +82,7 @@ export const configureApp = async (app, { db, client } = {}) => {
 
     app.use(
         "/api/seller-applications",
-        createSellerApplicationRouter(db, auth)
+        createSellerApplicationRouter(db, client, auth)
     );
 
     app.use(notFound);
