@@ -1,3 +1,11 @@
+import {
+    createCategoryRouter,
+} from "./modules/categories/category.routes.js";
+
+import {
+    ensureCategoryIndexes,
+} from "./modules/categories/category.service.js";
+
 import express from "express";
 import cors from "cors";
 
@@ -51,6 +59,7 @@ export const configureApp = async (app, { db, client } = {}) => {
     const auth = createAuth(db, client);
 
     await ensureSellerApplicationIndexes(db);
+    await ensureCategoryIndexes(db);
 
     // Register Better Auth before the JSON middleware.
     addAuthRoutes(app, auth);
@@ -83,6 +92,11 @@ export const configureApp = async (app, { db, client } = {}) => {
     app.use(
         "/api/seller-applications",
         createSellerApplicationRouter(db, client, auth)
+    );
+
+    app.use(
+        "/api/categories",
+        createCategoryRouter(db, auth)
     );
 
     app.use(notFound);
