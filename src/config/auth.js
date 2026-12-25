@@ -1,14 +1,32 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
+
 import {
     createAuthMiddleware,
+    getSessionFromCtx,
     APIError,
 } from "better-auth/api";
 
+import { jwt } from "better-auth/plugins";
+
 import { validateRegistration } from "../modules/auth/auth.validation.js";
 
+import {
+    USER_ROLES,
+    ACCOUNT_STATUS,
+    JWT_AUDIENCE,
+    isActiveAccount,
+} from "../modules/auth/auth.constants.js";
+
+import {
+    findAuthUserById,
+} from "../modules/auth/auth.service.js";
+
 export const createAuth = (db, client) => {
-    const authURL = process.env.BETTER_AUTH_URL;
+    const authURL = process.env.BETTER_AUTH_URL
+        ?.trim()
+        .replace(/\/+$/, "");
+
     const secret = process.env.BETTER_AUTH_SECRET;
 
     const clientURL = process.env.CLIENT_URL
@@ -84,32 +102,125 @@ export const createAuth = (db, client) => {
                 role: {
                     type: "string",
                     required: false,
-                    defaultValue: "buyer",
+                    defaultValue: USER_ROLES.BUYER,
                     input: false,
                 },
 
                 accountStatus: {
                     type: "string",
                     required: false,
-                    defaultValue: "active",
+                    defaultValue: ACCOUNT_STATUS.ACTIVE,
                     input: false,
+                },
+            },
+        },
+
+        plugins: [
+            jwt({
+                jwks: {
+                    keyPairConfig: {
+                        alg: "EdDSA",
+                        crv: "Ed25519",
+                    },
+                },
+
+                jwt: {
+                    issuer: authURL,
+
+                    audience: JWT_AUDIENCE,
+
+                    expirationTime: "10m",
+
+                    getSubject: ({ user }) => user.id,
+
+                    definePayload: ({ session }) => ({
+                        sid: session.id,
+                    }),
+                },
+
+                disableSettingJwtHeader: true,
+            }),
+        ],
+
+        databaseHooks: {
+            user: {
+                create: {
+                    before: async (user) => {
+                        return {
+                            data: {
+                                ...user,
+
+                                role: USER_ROLES.BUYER,
+
+                                accountStatus:
+                                    ACCOUNT_STATUS.ACTIVE,
+                            },
+                        };
+                    },
+                },
+            },
+
+            session: {
+                create: {
+                    before: async (session, context) => {
+                        const user = context?.context
+                            ?.internalAdapter
+                            ? await context.context.internalAdapter
+                                .findUserById(session.userId)
+                            : await findAuthUserById(
+                                db,
+                                session.userId
+                            );
+
+                        if (!isActiveAccount(user)) {
+                            throw new APIError("FORBIDDEN", {
+                                message:
+                                    "Your account is restricted. Please contact support.",
+                            });
+                        }
+
+                        return {
+                            data: session,
+                        };
+                    },
                 },
             },
         },
 
         hooks: {
             before: createAuthMiddleware(async (context) => {
-                if (context.path !== "/sign-up/email") {
+                if (context.path === "/sign-up/email") {
+                    const errorMessage = validateRegistration(
+                        context.body || {}
+                    );
+
+                    if (errorMessage) {
+                        throw new APIError("BAD_REQUEST", {
+                            message: errorMessage,
+                        });
+                    }
+                }
+
+                const allowedPaths = [
+                    "/ok",
+                    "/jwks",
+                    "/get-session",
+                    "/sign-out",
+                ];
+
+                if (allowedPaths.includes(context.path)) {
                     return;
                 }
 
-                const errorMessage = validateRegistration(
-                    context.body || {}
-                );
+                const session = await getSessionFromCtx(context);
 
-                if (errorMessage) {
-                    throw new APIError("BAD_REQUEST", {
-                        message: errorMessage,
+                if (
+                    session?.user &&
+                    !isActiveAccount(session.user)
+                ) {
+                    throw new APIError("FORBIDDEN", {
+                        message:
+                            "Your account is restricted. Please contact support.",
                     });
                 }
             }),
