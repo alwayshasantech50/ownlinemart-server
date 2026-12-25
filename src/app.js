@@ -3,8 +3,14 @@ import cors from "cors";
 
 import { createAuth } from "./config/auth.js";
 
-import { addAuthRoutes } from "./modules/auth/auth.routes.js";
-import { createHealthRouter } from "./modules/health/health.routes.js";
+import {
+    addAuthRoutes,
+    createAccountRouter,
+} from "./modules/auth/auth.routes.js";
+
+import {
+    createHealthRouter,
+} from "./modules/health/health.routes.js";
 
 import {
     notFound,
@@ -31,7 +37,7 @@ export const configureApp = (app, { db, client } = {}) => {
 
     const auth = createAuth(db, client);
 
-    // Better Auth must be registered before JSON parsing.
+    // Register Better Auth before the JSON middleware.
     addAuthRoutes(app, auth);
 
     app.use(
@@ -47,6 +53,11 @@ export const configureApp = (app, { db, client } = {}) => {
     app.use(
         "/api/health",
         createHealthRouter(db)
+    );
+
+    app.use(
+        "/api",
+        createAccountRouter(db, auth)
     );
 
     app.use(notFound);
