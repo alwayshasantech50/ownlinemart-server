@@ -17,6 +17,10 @@ import {
     errorHandler,
 } from "./middlewares/errorHandler.js";
 
+import {
+    createProfileRouter,
+} from "./modules/profile/profile.routes.js";
+
 export const configureApp = (app, { db, client } = {}) => {
     const clientURL = (process.env.CLIENT_URL || "")
         .trim()
@@ -58,6 +62,11 @@ export const configureApp = (app, { db, client } = {}) => {
     app.use(
         "/api",
         createAccountRouter(db, auth)
+    );
+
+    app.use(
+        "/api/profile",
+        createProfileRouter(db, auth)
     );
 
     app.use(notFound);

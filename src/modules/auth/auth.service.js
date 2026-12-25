@@ -1,5 +1,18 @@
 import { ObjectId } from "mongodb";
 
+export const ACCOUNT_PROJECTION = {
+    name: 1,
+    email: 1,
+    image: 1,
+    phone: 1,
+    bio: 1,
+    role: 1,
+    accountStatus: 1,
+    emailVerified: 1,
+    createdAt: 1,
+    updatedAt: 1,
+};
+
 const getIdCandidates = (id) => {
     if (
         typeof id !== "string" ||
@@ -33,15 +46,7 @@ export const findAuthUserById = async (db, userId) => {
             },
         },
         {
-            projection: {
-                name: 1,
-                email: 1,
-                image: 1,
-                role: 1,
-                accountStatus: 1,
-                emailVerified: 1,
-                createdAt: 1,
-            },
+            projection: ACCOUNT_PROJECTION,
         }
     );
 };
@@ -75,12 +80,25 @@ export const findActiveSession = async (db, sessionId) => {
 export const getPublicAccount = (user) => {
     return {
         id: user._id.toString(),
+
         name: user.name,
+
         email: user.email,
+
         image: user.image || "",
+
+        phone: user.phone || "",
+
+        bio: user.bio || "",
+
         role: user.role,
+
         accountStatus: user.accountStatus,
+
         emailVerified: Boolean(user.emailVerified),
+
         createdAt: user.createdAt,
+
+        updatedAt: user.updatedAt,
     };
 };

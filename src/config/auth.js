@@ -57,6 +57,11 @@ export const createAuth = (db, client) => {
     return betterAuth({
         appName: "OwnlineMart",
 
+        disabledPaths: [
+            "/update-user",
+            "/change-email",
+        ],
+
         baseURL: authURL,
 
         secret,
@@ -79,6 +84,7 @@ export const createAuth = (db, client) => {
             google: {
                 clientId: googleClientId,
                 clientSecret: googleClientSecret,
+                overrideUserInfoOnSignIn: false,
             },
         },
 
@@ -110,6 +116,20 @@ export const createAuth = (db, client) => {
                     type: "string",
                     required: false,
                     defaultValue: ACCOUNT_STATUS.ACTIVE,
+                    input: false,
+                },
+
+                phone: {
+                    type: "string",
+                    required: false,
+                    defaultValue: "",
+                    input: false,
+                },
+
+                bio: {
+                    type: "string",
+                    required: false,
+                    defaultValue: "",
                     input: false,
                 },
             },
