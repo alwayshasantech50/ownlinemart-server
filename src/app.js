@@ -21,7 +21,16 @@ import {
     createProfileRouter,
 } from "./modules/profile/profile.routes.js";
 
-export const configureApp = (app, { db, client } = {}) => {
+import {
+    createSellerApplicationRouter,
+} from "./modules/seller-applications/seller-application.routes.js";
+
+import {
+    ensureSellerApplicationIndexes,
+} from "./modules/seller-applications/seller-application.service.js";
+
+
+export const configureApp = async (app, { db, client } = {}) => {
     const clientURL = (process.env.CLIENT_URL || "")
         .trim()
         .replace(/\/+$/, "");
@@ -40,6 +49,8 @@ export const configureApp = (app, { db, client } = {}) => {
     );
 
     const auth = createAuth(db, client);
+
+    await ensureSellerApplicationIndexes(db);
 
     // Register Better Auth before the JSON middleware.
     addAuthRoutes(app, auth);
@@ -67,6 +78,11 @@ export const configureApp = (app, { db, client } = {}) => {
     app.use(
         "/api/profile",
         createProfileRouter(db, auth)
+    );
+
+    app.use(
+        "/api/seller-applications",
+        createSellerApplicationRouter(db, auth)
     );
 
     app.use(notFound);

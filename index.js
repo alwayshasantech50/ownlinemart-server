@@ -18,7 +18,7 @@ const database = await connectDatabase();
 
 const app = express();
 
-configureApp(app, database);
+await configureApp(app, database);
 
 if (!process.env.VERCEL) {
     app.listen(port, () => {
