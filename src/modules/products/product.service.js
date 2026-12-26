@@ -73,6 +73,12 @@ export const ensureProductIndexes = async (db) => {
         status: 1,
         categorySlug: 1,
     });
+
+    await collection.createIndex({
+        status: 1,
+        submittedAt: -1,
+        _id: -1,
+    });
 };
 
 const getActiveCategory = async (
@@ -299,7 +305,7 @@ export const prepareProductUpload = async (
         .split(".")[0];
 
     const endpoint =
-        `https://${projectRef}.storage.supabase.co/storage/v1/upload/resumable`;
+        `https://${projectRef}.storage.supabase.co/storage/v1/upload/resumable/sign`;
 
     const id = new ObjectId();
     const now = new Date();
