@@ -21,6 +21,10 @@ import {
     createAdminProductController,
 } from "./admin-product.controller.js";
 
+import {
+    createPublicProductController,
+} from "./public-product.controller.js";
+
 export const createProductRouter = (db, auth) => {
     const router = Router();
 
@@ -37,6 +41,9 @@ export const createProductRouter = (db, auth) => {
 
     const adminController =
         createAdminProductController(db);
+
+    const publicController =
+        createPublicProductController(db);
 
     // Seller Product uploads
 
@@ -119,6 +126,18 @@ export const createProductRouter = (db, auth) => {
         verifyToken,
         verifyAdmin,
         adminController.moderate
+    );
+
+    // Public marketplace
+
+    router.get(
+        "/public",
+        publicController.list
+    );
+
+    router.get(
+        "/public/:id",
+        publicController.details
     );
 
     return router;

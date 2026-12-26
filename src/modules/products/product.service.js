@@ -79,6 +79,18 @@ export const ensureProductIndexes = async (db) => {
         submittedAt: -1,
         _id: -1,
     });
+
+    await collection.createIndex({
+        status: 1,
+        effectivePriceInPaisa: 1,
+        _id: 1,
+    });
+
+    await collection.createIndex({
+        status: 1,
+        totalSales: -1,
+        _id: -1,
+    });
 };
 
 const getActiveCategory = async (
