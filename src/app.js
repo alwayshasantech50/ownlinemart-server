@@ -37,6 +37,14 @@ import {
     ensureSellerApplicationIndexes,
 } from "./modules/seller-applications/seller-application.service.js";
 
+import {
+    createProductRouter,
+} from "./modules/products/product.routes.js";
+
+import {
+    ensureProductIndexes,
+} from "./modules/products/product.service.js";
+
 
 export const configureApp = async (app, { db, client } = {}) => {
     const clientURL = (process.env.CLIENT_URL || "")
@@ -60,6 +68,7 @@ export const configureApp = async (app, { db, client } = {}) => {
 
     await ensureSellerApplicationIndexes(db);
     await ensureCategoryIndexes(db);
+    await ensureProductIndexes(db);
 
     // Register Better Auth before the JSON middleware.
     addAuthRoutes(app, auth);
@@ -97,6 +106,11 @@ export const configureApp = async (app, { db, client } = {}) => {
     app.use(
         "/api/categories",
         createCategoryRouter(db, auth)
+    );
+
+    app.use(
+        "/api/products",
+        createProductRouter(db, auth)
     );
 
     app.use(notFound);
