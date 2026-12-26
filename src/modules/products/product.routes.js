@@ -5,6 +5,7 @@ import {
 } from "../../middlewares/verifyToken.js";
 
 import {
+    verifyBuyer,
     verifySeller,
     verifyAdmin,
 } from "../../middlewares/verifyRoles.js";
@@ -25,6 +26,14 @@ import {
     createPublicProductController,
 } from "./public-product.controller.js";
 
+import {
+    createCreatorController,
+} from "./creator.controller.js";
+
+import {
+    createCartController,
+} from "./cart.controller.js";
+
 export const createProductRouter = (db, auth) => {
     const router = Router();
 
@@ -44,6 +53,12 @@ export const createProductRouter = (db, auth) => {
 
     const publicController =
         createPublicProductController(db);
+
+    const creatorController =
+        createCreatorController(db);
+
+    const cartController =
+        createCartController(db);
 
     // Seller Product uploads
 
@@ -138,6 +153,18 @@ export const createProductRouter = (db, auth) => {
     router.get(
         "/public/:id",
         publicController.details
+    );
+
+    router.get(
+        "/public/creators/:sellerId",
+        creatorController.details
+    );
+
+    router.post(
+        "/buyer/cart/quote",
+        verifyToken,
+        verifyBuyer,
+        cartController.quote
     );
 
     return router;
