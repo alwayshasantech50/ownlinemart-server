@@ -6,6 +6,7 @@ import {
 
 import {
     verifySeller,
+    verifyAdmin,
 } from "../../middlewares/verifyRoles.js";
 
 import {
@@ -16,6 +17,10 @@ import {
     createSellerProductController,
 } from "./seller-product.controller.js";
 
+import {
+    createAdminProductController,
+} from "./admin-product.controller.js";
+
 export const createProductRouter = (db, auth) => {
     const router = Router();
 
@@ -24,12 +29,16 @@ export const createProductRouter = (db, auth) => {
         auth
     );
 
-    const controller = createProductController(db);
+    const controller =
+        createProductController(db);
 
     const sellerController =
         createSellerProductController(db);
 
-    // Existing upload routes
+    const adminController =
+        createAdminProductController(db);
+
+    // Seller Product uploads
 
     router.get(
         "/seller/uploads",
@@ -59,7 +68,7 @@ export const createProductRouter = (db, auth) => {
         controller.discard
     );
 
-    // Seller product management routes
+    // Seller product management
 
     router.get(
         "/seller/products",
@@ -87,6 +96,29 @@ export const createProductRouter = (db, auth) => {
         verifyToken,
         verifySeller,
         sellerController.archive
+    );
+
+    // Admin product management
+
+    router.get(
+        "/admin/products",
+        verifyToken,
+        verifyAdmin,
+        adminController.list
+    );
+
+    router.get(
+        "/admin/products/:id",
+        verifyToken,
+        verifyAdmin,
+        adminController.details
+    );
+
+    router.patch(
+        "/admin/products/:id/moderate",
+        verifyToken,
+        verifyAdmin,
+        adminController.moderate
     );
 
     return router;

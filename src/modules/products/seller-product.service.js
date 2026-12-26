@@ -141,6 +141,10 @@ export const listSellerProducts = async (
     const filter = {
         sellerId,
 
+        deletedAt: {
+            $exists: false,
+        },
+
         status:
             status === "all"
                 ? { $in: listingStatuses }
@@ -167,6 +171,11 @@ export const listSellerProducts = async (
             {
                 $match: {
                     sellerId,
+
+                    deletedAt: {
+                        $exists: false,
+                    },
+
                     status: {
                         $in: listingStatuses,
                     },
@@ -244,6 +253,10 @@ export const getSellerProduct = async (
                 _id: getProductId(id),
 
                 sellerId,
+
+                deletedAt: {
+                    $exists: false,
+                },
 
                 status: {
                     $in: listingStatuses,
@@ -333,6 +346,10 @@ export const updateSellerProduct = async (
                 sellerId,
                 status: current.status,
                 updatedAt: current.updatedAt,
+
+                deletedAt: {
+                    $exists: false,
+                },
             },
             {
                 $set: {
@@ -403,6 +420,10 @@ export const archiveSellerProduct = async (
                 sellerId,
                 status: current.status,
                 updatedAt: current.updatedAt,
+
+                deletedAt: {
+                    $exists: false,
+                },
             },
             {
                 $set: {
