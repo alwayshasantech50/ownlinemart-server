@@ -42,8 +42,24 @@ import {
 } from "./modules/products/product.routes.js";
 
 import {
+    createOrderRouter,
+} from "./modules/orders/order.routes.js";
+
+import {
+    createPaymentRouter,
+} from "./modules/payments/payment.routes.js";
+
+import {
     ensureProductIndexes,
 } from "./modules/products/product.service.js";
+
+import {
+    ensureOrderIndexes,
+} from "./modules/orders/order.service.js";
+
+import {
+    ensurePaymentIndexes,
+} from "./modules/payments/payment.service.js";
 
 
 export const configureApp = async (app, { db, client } = {}) => {
@@ -69,6 +85,8 @@ export const configureApp = async (app, { db, client } = {}) => {
     await ensureSellerApplicationIndexes(db);
     await ensureCategoryIndexes(db);
     await ensureProductIndexes(db);
+    await ensureOrderIndexes(db);
+    await ensurePaymentIndexes(db);
 
     // Register Better Auth before the JSON middleware.
     addAuthRoutes(app, auth);
@@ -111,6 +129,16 @@ export const configureApp = async (app, { db, client } = {}) => {
     app.use(
         "/api/products",
         createProductRouter(db, auth)
+    );
+
+    app.use(
+        "/api/orders",
+        createOrderRouter(db, auth)
+    );
+
+    app.use(
+        "/api/payments",
+        createPaymentRouter(db, auth)
     );
 
     app.use(notFound);

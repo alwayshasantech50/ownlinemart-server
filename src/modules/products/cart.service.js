@@ -174,6 +174,8 @@ export const getCartQuote = async (
 
             categoryName: product.categoryName,
 
+            sellerId: product.sellerId,
+
             sellerName: product.sellerName,
 
             fileType: product.fileType,
