@@ -160,12 +160,6 @@ export const initiateBuyerPayment = async (
         );
     }
 
-    const order = await createPendingOrder(
-        db,
-        buyer,
-        input
-    );
-
     const payments = db.collection(
         PAYMENT_COLLECTION
     );
@@ -174,34 +168,62 @@ export const initiateBuyerPayment = async (
         ORDER_COLLECTION
     );
 
-    const now = new Date();
+    // Create the order and payment together.
+    const order = await db.client.withSession(
+        async (mongoSession) =>
+            mongoSession.withTransaction(
+                async () => {
+                    const pendingOrder =
+                        await createPendingOrder(
+                            db,
+                            buyer,
+                            input,
+                            mongoSession
+                        );
 
-    await payments.insertOne({
-        orderId: order._id,
+                    const now = new Date();
 
-        transactionId: order.transactionId,
+                    await payments.insertOne(
+                        {
+                            orderId: pendingOrder._id,
 
-        buyerId: order.buyerId,
+                            transactionId:
+                                pendingOrder.transactionId,
 
-        buyerName: order.buyerName,
+                            buyerId: pendingOrder.buyerId,
 
-        gateway: PAYMENT_GATEWAY,
+                            buyerName: pendingOrder.buyerName,
 
-        environment: "sandbox",
+                            gateway: PAYMENT_GATEWAY,
 
-        amountInPaisa: order.totalInPaisa,
+                            environment: "sandbox",
 
-        currency: order.currency,
+                            amountInPaisa:
+                                pendingOrder.totalInPaisa,
 
-        status: PAYMENT_STATUS.INITIALIZING,
+                            currency: pendingOrder.currency,
 
-        createdAt: now,
+                            status:
+                                PAYMENT_STATUS.INITIALIZING,
 
-        updatedAt: now,
-    });
+                            createdAt: now,
+
+                            updatedAt: now,
+                        },
+                        {
+                            session: mongoSession,
+                        }
+                    );
+
+                    return pendingOrder;
+                }
+            )
+    );
 
     let session;
 
+    // Contact SSLCommerz only after the
+    // database transaction has completed.
     try {
         session =
             await createSSLCommerzSession({
@@ -215,48 +237,75 @@ export const initiateBuyerPayment = async (
         const rejected =
             error.gatewayRejected === true;
 
-        await payments.updateOne(
-            {
-                orderId: order._id,
-                status: PAYMENT_STATUS.INITIALIZING,
-            },
-            {
-                $set: {
-                    status: rejected
-                        ? PAYMENT_STATUS.INITIATION_FAILED
-                        : PAYMENT_STATUS.INITIATION_UNKNOWN,
+        // Update payment and order together
+        // when payment initiation fails.
+        await db.client.withSession(
+            async (mongoSession) =>
+                mongoSession.withTransaction(
+                    async () => {
+                        const update =
+                            await payments.updateOne(
+                                {
+                                    orderId: order._id,
 
-                    updatedAt: new Date(),
-                },
-            }
+                                    status:
+                                        PAYMENT_STATUS.INITIALIZING,
+                                },
+                                {
+                                    $set: {
+                                        status: rejected
+                                            ? PAYMENT_STATUS.INITIATION_FAILED
+                                            : PAYMENT_STATUS.INITIATION_UNKNOWN,
+
+                                        updatedAt: new Date(),
+                                    },
+                                },
+                                {
+                                    session: mongoSession,
+                                }
+                            );
+
+                        // Release the checkout only
+                        // after an explicit rejection.
+                        if (
+                            rejected &&
+                            update.matchedCount === 1
+                        ) {
+                            await orders.updateOne(
+                                {
+                                    _id: order._id,
+
+                                    status:
+                                        ORDER_STATUS.PENDING,
+                                },
+                                {
+                                    $set: {
+                                        status:
+                                            ORDER_STATUS.FAILED,
+
+                                        activeCheckout: false,
+
+                                        updatedAt: new Date(),
+                                    },
+                                },
+                                {
+                                    session: mongoSession,
+                                }
+                            );
+                        }
+                    }
+                )
         );
 
-        // An explicit session rejection may
-        // release the active checkout reservation.
-        if (rejected) {
-            await orders.updateOne(
-                {
-                    _id: order._id,
-                    status: ORDER_STATUS.PENDING,
-                },
-                {
-                    $set: {
-                        status: ORDER_STATUS.FAILED,
-                        activeCheckout: false,
-                        updatedAt: new Date(),
-                    },
-                }
-            );
-        }
-
-        // An uncertain response remains locked.
-        // Do not automatically create another payment.
+        // Uncertain payments remain locked.
+        // Do not create another payment automatically.
         throw error;
     }
 
     const update = await payments.updateOne(
         {
             orderId: order._id,
+
             status: PAYMENT_STATUS.INITIALIZING,
         },
         {

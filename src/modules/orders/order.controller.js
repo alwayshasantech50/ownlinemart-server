@@ -1,5 +1,6 @@
 import {
     getBuyerOrder,
+    getActiveBuyerOrder,
 } from "./order.service.js";
 
 import {
@@ -49,7 +50,46 @@ export const createOrderController = (db) => {
         }
     };
 
+    const active = async (
+        req,
+        res,
+        next
+    ) => {
+        try {
+            const order =
+                await getActiveBuyerOrder(
+                    db,
+                    req.user.id
+                );
+
+            res.set("Cache-Control", "no-store");
+
+            res.send({
+                success: true,
+
+                activeOrder: order
+                    ? {
+                        orderId:
+                            order._id.toString(),
+
+                        transactionId:
+                            order.transactionId,
+
+                        totalInPaisa:
+                            order.totalInPaisa,
+
+                        status: order.status,
+                    }
+                    : null,
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    };
+
     return {
         details,
+        active,
     };
 };

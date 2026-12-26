@@ -87,19 +87,23 @@ export const getActiveBuyerOrder = async (
 export const ensureProductsNotPurchased = async (
     db,
     buyerId,
-    productIds
+    productIds,
+    session
 ) => {
     const existing = await db
         .collection(ORDER_COLLECTION)
-        .findOne({
-            buyerId,
+        .findOne(
+            {
+                buyerId,
 
-            status: ORDER_STATUS.PAID,
+                status: ORDER_STATUS.PAID,
 
-            "items.productId": {
-                $in: productIds,
+                "items.productId": {
+                    $in: productIds,
+                },
             },
-        });
+            { session }
+        );
 
     if (existing) {
         throw orderError(
@@ -112,12 +116,14 @@ export const ensureProductsNotPurchased = async (
 export const createPendingOrder = async (
     db,
     buyer,
-    input
+    input,
+    session
 ) => {
     await ensureProductsNotPurchased(
         db,
         buyer.id,
-        input.productIds
+        input.productIds,
+        session
     );
 
     const quote = await getCartQuote(
@@ -239,7 +245,11 @@ export const createPendingOrder = async (
     );
 
     try {
-        await collection.insertOne(order);
+        await collection.insertOne(
+            order,
+            { session }
+        );
+
     } catch (error) {
         if (error.code === 11000) {
             throw orderError(
@@ -247,29 +257,6 @@ export const createPendingOrder = async (
                 "A checkout is already in progress. Please try again."
             );
         }
-
-        throw error;
-    }
-
-    // Check ownership again after obtaining
-    // the unique active-checkout reservation.
-    try {
-        await ensureProductsNotPurchased(
-            db,
-            buyer.id,
-            input.productIds
-        );
-    } catch (error) {
-        await collection.updateOne(
-            { _id: id },
-            {
-                $set: {
-                    status: ORDER_STATUS.FAILED,
-                    activeCheckout: false,
-                    updatedAt: new Date(),
-                },
-            }
-        );
 
         throw error;
     }
@@ -302,6 +289,7 @@ export const getBuyerOrder = async (
             {
                 projection: {
                     transactionId: 1,
+                    buyerId: 1,
                     buyerName: 1,
                     items: 1,
                     subtotalInPaisa: 1,
@@ -309,6 +297,7 @@ export const getBuyerOrder = async (
                     totalInPaisa: 1,
                     currency: 1,
                     status: 1,
+                    activeCheckout: 1,
                     createdAt: 1,
                     paidAt: 1,
                 },
