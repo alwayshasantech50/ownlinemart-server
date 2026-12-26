@@ -115,7 +115,7 @@ const validateFile = (file, kind, slot) => {
     };
 };
 
-export const validateProductSubmission = (body) => {
+export const validateProductDetails = (body) => {
     const values = body || {};
 
     const name = validateText(
@@ -196,6 +196,24 @@ export const validateProductSubmission = (body) => {
         ),
     ];
 
+    return {
+        name,
+        shortDescription,
+        description,
+        categoryId: values.categoryId,
+        priceInPaisa,
+        discountPriceInPaisa,
+        effectivePriceInPaisa:
+            discountPriceInPaisa ?? priceInPaisa,
+        tags,
+    };
+};
+
+export const validateProductSubmission = (body) => {
+    const values = body || {};
+
+    const details = validateProductDetails(values);
+
     if (
         !Array.isArray(values.previews) ||
         values.previews.length < 1 ||
@@ -230,15 +248,7 @@ export const validateProductSubmission = (body) => {
     ];
 
     return {
-        name,
-        shortDescription,
-        description,
-        categoryId: values.categoryId,
-        priceInPaisa,
-        discountPriceInPaisa,
-        effectivePriceInPaisa:
-            discountPriceInPaisa ?? priceInPaisa,
-        tags,
+        ...details,
         files,
     };
 };
