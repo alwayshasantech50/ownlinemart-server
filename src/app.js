@@ -69,6 +69,10 @@ import {
     ensureReviewIndexes,
 } from "./modules/reviews/review.service.js";
 
+import {
+    createSellerSalesRouter,
+} from "./modules/sales/seller-sales.routes.js";
+
 
 export const configureApp = async (app, { db, client } = {}) => {
     const clientURL = (process.env.CLIENT_URL || "")
@@ -148,6 +152,11 @@ export const configureApp = async (app, { db, client } = {}) => {
     app.use(
         "/api/reviews",
         createReviewRouter(db, auth)
+    );
+
+    app.use(
+        "/api/sales",
+        createSellerSalesRouter(db, auth)
     );
 
     app.use(
