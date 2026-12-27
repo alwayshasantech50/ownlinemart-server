@@ -201,10 +201,26 @@ export const getPaymentDecision = async (
         )
     ) {
         if (session.status === "FAILED") {
-            return {
-                type: "failed",
 
-                gatewayStatus: session.status,
+            // SSLCommerz may report FAILED for both
+            // cancelled and failed payment sessions.
+            // Check the transaction records to
+            // distinguish the actual outcome.
+            const wasCancelled =
+                records.length > 0 &&
+                records.every(
+                    (record) =>
+                        record.status === "CANCELLED"
+                );
+
+            return {
+                type: wasCancelled
+                    ? "cancelled"
+                    : "failed",
+
+                gatewayStatus: wasCancelled
+                    ? "CANCELLED"
+                    : session.status,
             };
         }
 
