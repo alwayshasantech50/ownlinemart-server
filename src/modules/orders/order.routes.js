@@ -12,6 +12,10 @@ import {
     createOrderController,
 } from "./order.controller.js";
 
+import {
+    createBuyerPurchaseController,
+} from "./buyer-purchase.controller.js";
+
 export const createOrderRouter = (
     db,
     auth
@@ -26,11 +30,28 @@ export const createOrderRouter = (
     const controller =
         createOrderController(db);
 
+    const purchaseController =
+        createBuyerPurchaseController(db);
+
     router.get(
         "/buyer/active",
         verifyToken,
         verifyBuyer,
         controller.active
+    );
+
+    router.get(
+        "/buyer/purchases",
+        verifyToken,
+        verifyBuyer,
+        purchaseController.list
+    );
+
+    router.post(
+        "/buyer/purchases/:orderId/:productId/download",
+        verifyToken,
+        verifyBuyer,
+        purchaseController.download
     );
 
     router.get(
