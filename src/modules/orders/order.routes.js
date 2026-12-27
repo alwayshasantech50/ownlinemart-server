@@ -34,6 +34,13 @@ export const createOrderRouter = (
         createBuyerPurchaseController(db);
 
     router.get(
+        "/buyer/overview",
+        verifyToken,
+        verifyBuyer,
+        controller.overview
+    );
+
+    router.get(
         "/buyer/active",
         verifyToken,
         verifyBuyer,
