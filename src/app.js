@@ -73,6 +73,10 @@ import {
     createSellerSalesRouter,
 } from "./modules/sales/seller-sales.routes.js";
 
+import {
+    createAdminCommerceRouter,
+} from "./modules/admin-commerce/admin-commerce.routes.js";
+
 
 export const configureApp = async (app, { db, client } = {}) => {
     const clientURL = (process.env.CLIENT_URL || "")
@@ -162,6 +166,11 @@ export const configureApp = async (app, { db, client } = {}) => {
     app.use(
         "/api/payments",
         createPaymentRouter(db, auth)
+    );
+
+    app.use(
+        "/api/admin/commerce",
+        createAdminCommerceRouter(db, auth)
     );
 
     app.use(notFound);
