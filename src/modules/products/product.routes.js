@@ -34,6 +34,10 @@ import {
     createCartController,
 } from "./cart.controller.js";
 
+import {
+    createHomeMarketplaceController,
+} from "./home-marketplace.controller.js";
+
 export const createProductRouter = (db, auth) => {
     const router = Router();
 
@@ -53,6 +57,9 @@ export const createProductRouter = (db, auth) => {
 
     const publicController =
         createPublicProductController(db);
+
+    const homeController =
+        createHomeMarketplaceController(db);
 
     const creatorController =
         createCreatorController(db);
@@ -146,6 +153,11 @@ export const createProductRouter = (db, auth) => {
     // Public marketplace
 
     router.get(
+        "/public/home",
+        homeController.overview
+    );
+
+    router.get(
         "/public",
         publicController.list
     );
@@ -159,6 +171,7 @@ export const createProductRouter = (db, auth) => {
         "/public/creators/:sellerId",
         creatorController.details
     );
+
 
     router.post(
         "/buyer/cart/quote",

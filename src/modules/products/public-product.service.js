@@ -10,7 +10,11 @@ import {
     productError,
 } from "./product.validation.js";
 
-const publicProjection = {
+import {
+    findAuthUserById,
+} from "../auth/auth.service.js";
+
+export const publicProjection = {
     _id: 1,
     name: 1,
     shortDescription: 1,
@@ -67,7 +71,11 @@ const escapeSearch = (value) =>
         "\\$&"
     );
 
-const getPageNumber = (value, fallback, max) => {
+const getPageNumber = (
+    value,
+    fallback,
+    max
+) => {
     if (value === undefined) {
         return fallback;
     }
@@ -107,7 +115,7 @@ const getPriceInPaisa = (value) => {
     return Math.round(Number(value) * 100);
 };
 
-const getActiveCategories = async (db) => {
+export const getActiveCategories = async (db) => {
     return db
         .collection("categories")
         .find(
@@ -117,11 +125,118 @@ const getActiveCategories = async (db) => {
                     _id: 1,
                     name: 1,
                     slug: 1,
+                    description: 1,
                 },
             }
         )
         .sort({ name: 1 })
         .toArray();
+};
+
+const getPublicProductBaseFilter = (
+    categories
+) => ({
+    status: PRODUCT_STATUS.APPROVED,
+
+    deletedAt: {
+        $exists: false,
+    },
+
+    categoryId: {
+        $in: categories.map(
+            (item) => item._id
+        ),
+    },
+});
+
+const getActivePublicSeller = async (
+    db,
+    sellerId
+) => {
+    if (
+        typeof sellerId !== "string" ||
+        !sellerId
+    ) {
+        return null;
+    }
+
+    const seller = await findAuthUserById(
+        db,
+        sellerId
+    );
+
+    if (
+        !seller ||
+        seller.role !== "seller" ||
+        seller.accountStatus !== "active"
+    ) {
+        return null;
+    }
+
+    return {
+        id: sellerId,
+
+        name: seller.name,
+
+        image: seller.image || null,
+    };
+};
+
+export const getPublicMarketplaceScope = async (
+    db,
+    categories
+) => {
+    const baseFilter =
+        getPublicProductBaseFilter(categories);
+
+    const sellerIds = await db
+        .collection(PRODUCT_COLLECTION)
+        .distinct(
+            "sellerId",
+            baseFilter
+        );
+
+    const sellers = [];
+
+    // Check seller accounts in small batches.
+    // Do not return private account information.
+    for (
+        let index = 0;
+        index < sellerIds.length;
+        index += 20
+    ) {
+        const batch = sellerIds.slice(
+            index,
+            index + 20
+        );
+
+        const results = await Promise.all(
+            batch.map((sellerId) =>
+                getActivePublicSeller(
+                    db,
+                    sellerId
+                )
+            )
+        );
+
+        sellers.push(
+            ...results.filter(Boolean)
+        );
+    }
+
+    return {
+        filter: {
+            ...baseFilter,
+
+            sellerId: {
+                $in: sellers.map(
+                    (seller) => seller.id
+                ),
+            },
+        },
+
+        sellers,
+    };
 };
 
 export const listPublicProducts = async (
@@ -222,17 +337,23 @@ export const listPublicProducts = async (
     );
 
     if (
-        minimumPrice !== null &&
-        maximumPrice !== null &&
-        minimumPrice > maximumPrice
+        minimumPrice !== null ||
+        maximumPrice !== null
     ) {
-        throw productError(
-            400,
-            "Minimum price cannot exceed maximum price."
-        );
+        if (
+            minimumPrice !== null &&
+            maximumPrice !== null &&
+            minimumPrice > maximumPrice
+        ) {
+            throw productError(
+                400,
+                "Minimum price cannot exceed maximum price."
+            );
+        }
     }
 
-    const categories = await getActiveCategories(db);
+    const categories =
+        await getActiveCategories(db);
 
     const matchingCategories = category
         ? categories.filter(
@@ -242,19 +363,11 @@ export const listPublicProducts = async (
         )
         : categories;
 
-    const filter = {
-        status: PRODUCT_STATUS.APPROVED,
-
-        deletedAt: {
-            $exists: false,
-        },
-
-        categoryId: {
-            $in: matchingCategories.map(
-                (item) => item._id
-            ),
-        },
-    };
+    const { filter } =
+        await getPublicMarketplaceScope(
+            db,
+            matchingCategories
+        );
 
     if (search.trim()) {
         const pattern = new RegExp(
@@ -352,38 +465,47 @@ export const getPublicProduct = async (
         );
     }
 
-    const categories = await getActiveCategories(db);
+    const categories =
+        await getActiveCategories(db);
 
     const product = await db
         .collection(PRODUCT_COLLECTION)
         .findOne(
             {
+                ...getPublicProductBaseFilter(
+                    categories
+                ),
+
                 _id: new ObjectId(id),
-
-                status: PRODUCT_STATUS.APPROVED,
-
-                deletedAt: {
-                    $exists: false,
-                },
-
-                categoryId: {
-                    $in: categories.map(
-                        (item) => item._id
-                    ),
-                },
             },
             {
                 projection: {
                     ...publicProjection,
+
                     description: 1,
+
                     previewImages: 1,
+
                     tags: 1,
+
                     updatedAt: 1,
                 },
             }
         );
 
     if (!product) {
+        throw productError(
+            404,
+            "Product not found or unavailable."
+        );
+    }
+
+    const seller = await getActivePublicSeller(
+        db,
+        product.sellerId
+    );
+
+    if (!seller) {
         throw productError(
             404,
             "Product not found or unavailable."
