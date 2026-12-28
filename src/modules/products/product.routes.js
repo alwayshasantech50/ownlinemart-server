@@ -42,6 +42,10 @@ import {
     createRecommendationController,
 } from "./recommendation.controller.js";
 
+import {
+    createWishlistController,
+} from "./wishlist.controller.js";
+
 
 export const createProductRouter = (db, auth) => {
     const router = Router();
@@ -74,6 +78,9 @@ export const createProductRouter = (db, auth) => {
 
     const recommendationController =
         createRecommendationController(db);
+
+    const wishlistController =
+        createWishlistController(db);
 
     // Seller Product uploads
 
@@ -189,7 +196,30 @@ export const createProductRouter = (db, auth) => {
         recommendationController.recommend
     );
 
-    
+    // Buyer wishlist
+
+    router.get(
+        "/buyer/wishlist",
+        verifyToken,
+        verifyBuyer,
+        wishlistController.list
+    );
+
+    router.put(
+        "/buyer/wishlist/:productId",
+        verifyToken,
+        verifyBuyer,
+        wishlistController.save
+    );
+
+    router.delete(
+        "/buyer/wishlist/:productId",
+        verifyToken,
+        verifyBuyer,
+        wishlistController.remove
+    );
+
+
     router.post(
         "/buyer/cart/quote",
         verifyToken,
