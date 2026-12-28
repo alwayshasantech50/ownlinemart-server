@@ -38,6 +38,11 @@ import {
     createHomeMarketplaceController,
 } from "./home-marketplace.controller.js";
 
+import {
+    createRecommendationController,
+} from "./recommendation.controller.js";
+
+
 export const createProductRouter = (db, auth) => {
     const router = Router();
 
@@ -66,6 +71,9 @@ export const createProductRouter = (db, auth) => {
 
     const cartController =
         createCartController(db);
+
+    const recommendationController =
+        createRecommendationController(db);
 
     // Seller Product uploads
 
@@ -172,7 +180,16 @@ export const createProductRouter = (db, auth) => {
         creatorController.details
     );
 
+    // AI product recommendations
 
+    router.post(
+        "/buyer/recommendations",
+        verifyToken,
+        verifyBuyer,
+        recommendationController.recommend
+    );
+
+    
     router.post(
         "/buyer/cart/quote",
         verifyToken,
