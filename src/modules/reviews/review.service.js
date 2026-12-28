@@ -16,9 +16,12 @@ import {
 import {
     reviewError,
     validateReview,
+    validateAdminReviewRemoval,
 } from "./review.validation.js";
-
 const REVIEW_COLLECTION = "reviews";
+
+const REVIEW_MODERATION_COLLECTION =
+    "adminReviewModerationEvents";
 
 const publicProjection = {
     _id: 1,
@@ -45,6 +48,18 @@ const sellerProjection = {
     productId: 1,
     productName: 1,
     productThumbnail: 1,
+};
+
+const adminProjection = {
+    ...publicProjection,
+
+    productId: 1,
+
+    productName: 1,
+
+    productThumbnail: 1,
+
+    sellerName: 1,
 };
 
 export const ensureReviewIndexes = async (db) => {
@@ -82,6 +97,24 @@ export const ensureReviewIndexes = async (db) => {
         createdAt: -1,
         _id: -1,
     });
+
+    await collection.createIndex({
+        createdAt: -1,
+        _id: -1,
+    });
+
+    await collection.createIndex({
+        rating: 1,
+        createdAt: -1,
+        _id: -1,
+    });
+
+    await db
+        .collection(REVIEW_MODERATION_COLLECTION)
+        .createIndex({
+            reviewId: 1,
+            createdAt: -1,
+        });
 };
 
 const getObjectId = (id) => {
@@ -612,6 +645,253 @@ export const deleteBuyerReview = async (
                         review.productId,
                         session
                     );
+                }
+            );
+        }
+    );
+};
+
+const getAdminReviewStatistics = async (db) => {
+    const groups = await db
+        .collection(REVIEW_COLLECTION)
+        .aggregate([
+            {
+                $group: {
+                    _id: "$rating",
+
+                    count: {
+                        $sum: 1,
+                    },
+                },
+            },
+        ])
+        .toArray();
+
+    const totalReviews = groups.reduce(
+        (total, group) =>
+            total + group.count,
+        0
+    );
+
+    const ratingCounts = [5, 4, 3, 2, 1].map(
+        (rating) => ({
+            rating,
+
+            count:
+                groups.find(
+                    (group) =>
+                        group._id === rating
+                )?.count || 0,
+        })
+    );
+
+    const ratedReviews = ratingCounts.reduce(
+        (total, item) =>
+            total + item.count,
+        0
+    );
+
+    const totalRating = ratingCounts.reduce(
+        (total, item) =>
+            total + item.rating * item.count,
+        0
+    );
+
+    return {
+        totalReviews,
+
+        averageRating: ratedReviews
+            ? totalRating / ratedReviews
+            : 0,
+
+        ratingCounts,
+    };
+};
+
+const escapeReviewSearch = (value) =>
+    value.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+    );
+
+export const listAdminReviews = async (
+    db,
+    query
+) => {
+    const search = query?.search ?? "";
+
+    const rating = query?.rating ?? "";
+
+    if (
+        typeof search !== "string" ||
+        search.length > 100
+    ) {
+        throw reviewError(
+            400,
+            "Search must contain at most 100 characters."
+        );
+    }
+
+    if (
+        typeof rating !== "string" ||
+        (
+            rating !== "" &&
+            !["1", "2", "3", "4", "5"].includes(
+                rating
+            )
+        )
+    ) {
+        throw reviewError(
+            400,
+            "Invalid review rating filter."
+        );
+    }
+
+    const filter = {};
+
+    if (search.trim()) {
+        const pattern = new RegExp(
+            escapeReviewSearch(search.trim()),
+            "i"
+        );
+
+        filter.$or = [
+            { buyerName: pattern },
+
+            { sellerName: pattern },
+
+            { productName: pattern },
+
+            { comment: pattern },
+        ];
+    }
+
+    if (rating !== "") {
+        filter.rating = Number(rating);
+    }
+
+    const [result, statistics] =
+        await Promise.all([
+            listReviews(
+                db,
+                filter,
+                query,
+                adminProjection
+            ),
+
+            getAdminReviewStatistics(db),
+        ]);
+
+    return {
+        ...result,
+
+        statistics,
+    };
+};
+
+export const removeAdminReview = async (
+    db,
+    administratorId,
+    reviewId,
+    body
+) => {
+    const id = getObjectId(reviewId);
+
+    const reason =
+        validateAdminReviewRemoval(body);
+
+    return db.client.withSession(
+        async (session) => {
+            return session.withTransaction(
+                async () => {
+                    const administrator =
+                        await findAuthUserById(
+                            db,
+                            administratorId,
+                            session
+                        );
+
+                    if (
+                        !administrator ||
+                        administrator.role !== "admin" ||
+                        administrator.accountStatus !== "active"
+                    ) {
+                        throw reviewError(
+                            403,
+                            "Administrator access is required."
+                        );
+                    }
+
+                    const review = await db
+                        .collection(REVIEW_COLLECTION)
+                        .findOneAndDelete(
+                            {
+                                _id: id,
+                            },
+                            {
+                                session,
+
+                                projection: {
+                                    productId: 1,
+
+                                    rating: 1,
+                                },
+                            }
+                        );
+
+                    if (!review) {
+                        throw reviewError(
+                            404,
+                            "The selected review was not found."
+                        );
+                    }
+
+                    // Recalculate the product rating
+                    // after removing the review.
+
+                    await refreshProductRating(
+                        db,
+                        review.productId,
+                        session
+                    );
+
+                    // Record the moderation activity.
+
+                    await db
+                        .collection(
+                            REVIEW_MODERATION_COLLECTION
+                        )
+                        .insertOne(
+                            {
+                                administratorId,
+
+                                reviewId:
+                                    review._id.toString(),
+
+                                productId:
+                                    review.productId,
+
+                                rating:
+                                    review.rating,
+
+                                reason,
+
+                                createdAt: new Date(),
+                            },
+                            {
+                                session,
+                            }
+                        );
+
+                    return {
+                        reviewId:
+                            review._id.toString(),
+
+                        productId:
+                            review.productId,
+
+                        reason,
+                    };
                 }
             );
         }

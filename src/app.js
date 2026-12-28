@@ -85,6 +85,10 @@ import {
     ensureSupportAIIndexes,
 } from "./modules/support/gemini-chat.service.js";
 
+import {
+    ensureAdminUserIndexes,
+} from "./modules/auth/admin-user.service.js";
+
 
 export const configureApp = async (app, { db, client } = {}) => {
     const clientURL = (process.env.CLIENT_URL || "")
@@ -113,7 +117,8 @@ export const configureApp = async (app, { db, client } = {}) => {
     await ensurePaymentIndexes(db);
     await ensureReviewIndexes(db);
     await ensureSupportAIIndexes(db);
-
+    await ensureAdminUserIndexes(db);
+    
     // Register Better Auth before the JSON middleware.
     addAuthRoutes(app, auth);
 

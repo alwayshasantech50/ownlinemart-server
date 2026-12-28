@@ -17,6 +17,10 @@ import {
     createVerifyToken,
 } from "../../middlewares/verifyToken.js";
 
+import {
+    createAdminUserController,
+} from "./admin-user.controller.js";
+
 export const addAuthRoutes = (app, auth) => {
     app.all(
         "/api/auth/*splat",
@@ -27,7 +31,11 @@ export const addAuthRoutes = (app, auth) => {
 export const createAccountRouter = (db, auth) => {
     const router = express.Router();
 
-    const verifyToken = createVerifyToken(db, auth);
+    const verifyToken =
+        createVerifyToken(db, auth);
+
+    const adminUserController =
+        createAdminUserController(db);
 
     router.get(
         "/me",
@@ -35,7 +43,31 @@ export const createAccountRouter = (db, auth) => {
         getMe
     );
 
+    // Administrator user management.
+
+    router.get(
+        "/admin/users",
+        verifyToken,
+        verifyAdmin,
+        adminUserController.list
+    );
+
+    router.patch(
+        "/admin/users/:id/status",
+        verifyToken,
+        verifyAdmin,
+        adminUserController.updateStatus
+    );
+
+    router.patch(
+        "/admin/users/:id/role",
+        verifyToken,
+        verifyAdmin,
+        adminUserController.updateRole
+    );
+
     // Development-only role verification endpoints.
+
     if (
         process.env.NODE_ENV !== "production" &&
         !process.env.VERCEL

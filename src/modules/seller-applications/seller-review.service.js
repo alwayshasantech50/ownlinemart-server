@@ -11,7 +11,6 @@ import {
 
 import {
     USER_ROLES,
-    ACCOUNT_STATUS,
     isActiveAccount,
 } from "../auth/auth.constants.js";
 
@@ -20,6 +19,12 @@ import {
 } from "../auth/auth.service.js";
 
 import { createApiError } from "../../utils/apiError.js";
+
+import {
+    lockAdminUserManagement,
+    changeUserRoleInSession,
+} from "../auth/admin-user.service.js";
+
 
 export const listSellerApplications = async (
     db,
@@ -174,6 +179,11 @@ export const reviewSellerApplication = async (
     try {
         return await session.withTransaction(
             async () => {
+                await lockAdminUserManagement(
+                    db,
+                    session
+                );
+
                 const admin = await findAuthUserById(
                     db,
                     adminId,
@@ -244,33 +254,14 @@ export const reviewSellerApplication = async (
                         );
                     }
 
-                    const roleUpdate = await db
-                        .collection("user")
-                        .updateOne(
-                            {
-                                _id: applicant._id,
+                    await changeUserRoleInSession(
+                        db,
+                        adminId,
+                        applicant,
+                        USER_ROLES.SELLER,
+                        session
+                    );
 
-                                role: USER_ROLES.BUYER,
-
-                                accountStatus:
-                                    ACCOUNT_STATUS.ACTIVE,
-                            },
-                            {
-                                $set: {
-                                    role: USER_ROLES.SELLER,
-
-                                    updatedAt: now,
-                                },
-                            },
-                            { session }
-                        );
-
-                    if (roleUpdate.modifiedCount !== 1) {
-                        throw createApiError(
-                            409,
-                            "The applicant's account changed during review."
-                        );
-                    }
                 }
 
                 const updated = await collection.findOneAndUpdate(

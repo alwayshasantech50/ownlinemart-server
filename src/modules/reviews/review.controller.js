@@ -5,6 +5,8 @@ import {
     getBuyerPurchaseReview,
     saveBuyerReview,
     deleteBuyerReview,
+    listAdminReviews,
+    removeAdminReview,
 } from "./review.service.js";
 
 export const createReviewController = (db) => {
@@ -156,6 +158,67 @@ export const createReviewController = (db) => {
         }
     };
 
+    const adminReviews = async (
+        req,
+        res,
+        next
+    ) => {
+        try {
+            const result =
+                await listAdminReviews(
+                    db,
+                    req.query
+                );
+
+            res.set(
+                "Cache-Control",
+                "no-store"
+            );
+
+            res.send({
+                success: true,
+
+                ...result,
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    };
+
+    const adminRemove = async (
+        req,
+        res,
+        next
+    ) => {
+        try {
+            const result =
+                await removeAdminReview(
+                    db,
+                    req.user.id,
+                    req.params.reviewId,
+                    req.body
+                );
+
+            res.set(
+                "Cache-Control",
+                "no-store"
+            );
+
+            res.send({
+                success: true,
+
+                message:
+                    "Review removed and product rating updated successfully.",
+
+                ...result,
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    };
+
     return {
         publicReviews,
         buyerReviews,
@@ -163,5 +226,7 @@ export const createReviewController = (db) => {
         purchaseReview,
         save,
         remove,
+        adminReviews,
+        adminRemove,
     };
 };

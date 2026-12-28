@@ -40,3 +40,27 @@ export const validateReview = (body) => {
         comment: comment.trim(),
     };
 };
+
+export const REVIEW_MODERATION_REASONS =
+    Object.freeze([
+        "spam",
+        "abusive_content",
+        "irrelevant_content",
+        "policy_violation",
+        "other",
+    ]);
+
+export const validateAdminReviewRemoval = (body) => {
+    const reason = body?.reason;
+
+    if (
+        !REVIEW_MODERATION_REASONS.includes(reason)
+    ) {
+        throw reviewError(
+            400,
+            "Please select a valid moderation reason."
+        );
+    }
+
+    return reason;
+};
