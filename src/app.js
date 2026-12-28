@@ -77,6 +77,14 @@ import {
     createAdminCommerceRouter,
 } from "./modules/admin-commerce/admin-commerce.routes.js";
 
+import {
+    createSupportRouter,
+} from "./modules/support/support.routes.js";
+
+import {
+    ensureSupportAIIndexes,
+} from "./modules/support/gemini-chat.service.js";
+
 
 export const configureApp = async (app, { db, client } = {}) => {
     const clientURL = (process.env.CLIENT_URL || "")
@@ -104,6 +112,7 @@ export const configureApp = async (app, { db, client } = {}) => {
     await ensureOrderIndexes(db);
     await ensurePaymentIndexes(db);
     await ensureReviewIndexes(db);
+    await ensureSupportAIIndexes(db);
 
     // Register Better Auth before the JSON middleware.
     addAuthRoutes(app, auth);
@@ -171,6 +180,11 @@ export const configureApp = async (app, { db, client } = {}) => {
     app.use(
         "/api/admin/commerce",
         createAdminCommerceRouter(db, auth)
+    );
+
+    app.use(
+        "/api/support",
+        createSupportRouter(db)
     );
 
     app.use(notFound);
