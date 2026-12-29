@@ -1,4 +1,92 @@
 export const supportTopics = [
+
+    {
+        id: "luminous",
+
+        title: "About Luminous (Lamia Akter)",
+
+        keywords: [
+            "luminous",
+            "lamia akter",
+            "lamia",
+            "lumi",
+            "lumi lamia",
+            "lumiiii",
+            "who is luminous",
+            "who is lamia akter",
+            "who is lamia",
+            "who is lumi",
+            "who is lumi lamia",
+            "who is lumiii",
+        ],
+
+        answer: [
+            "Oh, Luminous! ✨ Also known as Lamia Akter, Lumi, or Lumi Lamia.",
+
+            "According to OwnlineMart's creator, Luminous is the special person to whom all rights in this website belong. The creator made sure that her acknowledgment was included as part of the website itself.",
+
+            "Curious? Scroll down to the footer of OwnlineMart, where you can find the creator's acknowledgment of Luminous. 😉",
+        ].join("\n\n"),
+
+        links: [],
+    },
+
+    {
+        id: "azizul-hahim-rimon",
+
+        title: "About Azizul Hahim Rimon (AHR)",
+
+        keywords: [
+            "rimon",
+            "azizul",
+            "ahr",
+            "azizul hahim rimon",
+            "azizul rimon",
+            "who is rimon",
+            "who is azizul",
+            "who is ahr",
+            "who is azizul hahim rimon",
+            "who is azizul rimon",
+        ],
+
+        answer: [
+            "Ah, Azizul Hahim Rimon — or AHR, as he is affectionately known! 😄",
+
+            "He is described as a remarkably experienced and resourceful person who seems to have an answer for almost everything. If you become one of his well-wishers, you may find in him a loyal friend who is always ready to lend a hand.",
+
+            "From settling disagreements and tackling unexpected challenges to bringing people together and even helping arrange a wedding, AHR is the sort of person who can turn a complicated situation into a plan. A true all-rounder with a talent for making things happen!",
+        ].join("\n\n"),
+
+        links: [],
+    },
+
+    {
+        id: "zakir-hossain",
+
+        title: "About Zakir Hossain (Zak or Babu)",
+
+        keywords: [
+            "zakir",
+            "zak",
+            "babu",
+            "zakir hossain",
+            "who is zakir",
+            "who is zak",
+            "who is babu",
+            "who is zakir hossain",
+        ],
+
+        answer: [
+            "Zakir Hossain, affectionately known as Zak or Babu, is the elder brother of OwnlineMart's creator.",
+
+            "He is currently based in the United States, where he works in the teaching profession. He is known for his kind heart, approachable nature and friendly relationship with his students.",
+
+            "His dedication to teaching and warm personality make him someone students can feel comfortable learning from. 😊",
+        ].join("\n\n"),
+
+        links: [],
+    },
+
     {
         id: "website-development",
 
