@@ -1,66 +1,160 @@
-# OwnlineMart Server
+# OwnlineMart — Backend API
 
-The Express.js backend for OwnlineMart, a multi-vendor digital
-product marketplace.
+OwnlineMart Server is the REST API backend for the OwnlineMart multi-vendor digital product marketplace.
 
-## Technologies
+The backend manages authentication, authorization, digital product uploads, marketplace operations, payment verification, protected downloads, customer reviews, analytics and AI-assisted features.
 
+## Live Links
+
+- Server API: Pending deployment
+- Client Website: Pending deployment
+
+## Core Features
+
+- Better Auth authentication with MongoDB integration.
+- Google OAuth authentication.
+- JWT verification and role-based access control.
+- Buyer, Seller and Administrator authorization.
+- Modular REST API architecture.
+- Seller application and product approval workflows.
+- Dynamic search, filtering, sorting and pagination.
+- MongoDB aggregation pipelines and database indexes.
+- Secure Supabase digital product storage.
+- Authorized uploads and short-lived signed download links.
+- Server-side price and order validation.
+- SSLCommerz sandbox payment integration.
+- Payment callback and IPN handling.
+- Transaction verification and payment reconciliation.
+- Duplicate-payment settlement protection.
+- Platform commission and seller earnings calculation.
+- Verified-purchase review management.
+- Administrative user, product and review moderation.
+- Wishlist management.
+- Gemini-powered product recommendations.
+- AI Buddy22L marketplace support knowledge base.
+
+## Technology Stack
+
+- JavaScript (ES6+)
 - Node.js
 - Express.js
-- MongoDB
-- JavaScript
-
-## Development
-
-npm install
-npm run dev
-
-Create a .env file using .env.example as the configuration template.
+- MongoDB Atlas
+- Better Auth
+- MongoDB Adapter
+- JOSE and JWT
+- Supabase Storage
+- SSLCommerz Sandbox
+- Google Gemini API
+- Google OAuth
 
 ## Authentication and Authorization
 
-OwnlineMart uses Better Auth with the native MongoDB adapter
-for email/password authentication and Google OAuth.
+Better Auth manages user registration, authentication and login sessions.
 
-Authentication requests pass through a same-origin Next.js
-rewrite before reaching the Express authentication server.
+Protected Express endpoints verify the JWT issued by Better Auth. The backend checks the corresponding active session, user account status and database role before granting access.
 
-Protected Express APIs require a short-lived JWT issued
-by the Better Auth JWT plugin.
+Role-based middleware and resource ownership checks prevent users from accessing protected operations or resources belonging to other users.
 
-### JWT Verification
+## Backend Architecture
 
-The verifyToken middleware verifies:
+The server follows a feature-based modular architecture.
 
-- JWT signature using Better Auth public verification keys.
-- Signing algorithm.
-- Issuer and audience.
-- Token expiration.
-- Authenticated user identity.
-- Active Better Auth session.
-- Current account status in MongoDB.
+```text
+src/
+├── config/
+├── middlewares/
+├── modules/
+│   ├── auth/
+│   ├── categories/
+│   ├── seller-applications/
+│   ├── products/
+│   ├── orders/
+│   ├── payments/
+│   ├── reviews/
+│   ├── sales/
+│   ├── admin-commerce/
+│   ├── storage/
+│   └── support/
+├── utils/
+└── app.js
 
-The server does not trust client-supplied roles or user IDs.
+index.js
+```
 
-### Role-Based Access Control
+## Running the Server Locally
 
-OwnlineMart supports exactly three roles:
+1. Install dependencies.
 
-- Buyer
-- Seller
-- Admin
+   ```bash
+   npm install
+   ```
 
-Reusable verifyBuyer, verifySeller and verifyAdmin
-middleware enforce role-specific API access.
+2. Create a `.env` file using `.env.example` as a reference.
 
-All newly registered users receive the Buyer role by default.
+3. Configure the required environment variables for:
 
-Blocked accounts cannot obtain new login sessions or access
-protected marketplace APIs.
+   - MongoDB Atlas
+   - Better Auth
+   - Google OAuth
+   - Supabase Storage
+   - SSLCommerz Sandbox
+   - Gemini API
 
-Resource-specific ownership checks are enforced within
-the relevant feature modules as those features are implemented.
+4. Configure the local application URLs.
 
-The marketplace uses a feature-based modular architecture
-with separate routes, controllers, services, validation
-and reusable middleware.
+   ```env
+   PORT=7000
+   CLIENT_URL=http://localhost:3000
+   BETTER_AUTH_URL=http://localhost:7000
+   PAYMENT_CLIENT_URL=http://localhost:3000
+   ```
+
+5. Start the development server.
+
+   ```bash
+   npm run dev
+   ```
+
+6. Open `http://localhost:7000` to check the server.
+
+## API Endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `/` | Server availability |
+| `/api/health` | Server health check |
+| `/api/auth` | Authentication |
+| `/api/me` | Authenticated account |
+| `/api/products` | Product management and discovery |
+| `/api/orders` | Marketplace orders |
+| `/api/payments` | Payment operations |
+| `/api/reviews` | Product reviews |
+| `/api/sales` | Seller sales |
+| `/api/categories` | Category management |
+| `/api/seller-applications` | Seller applications |
+| `/api/admin/commerce` | Administrative commerce operations |
+| `/api/support` | AI Buddy22L support |
+
+## Payment Security
+
+The backend calculates order amounts, initiates SSLCommerz payment sessions, validates transactions and verifies eligible purchases before granting download access.
+
+Pending and high-risk payments are not automatically treated as successful payments.
+
+Payment reconciliation allows eligible transactions to be recovered if the browser redirection or callback fails.
+
+## Environment Security
+
+Never commit `.env`, database credentials, authentication secrets, payment credentials, storage service keys or AI API keys to GitHub.
+
+Use `.env.example` with placeholder values for documentation.
+
+## Payment Mode
+
+SSLCommerz Sandbox is used exclusively for development and educational demonstration.
+
+## Developer
+
+Developed by Al Amin Hasan.
+
+OwnlineMart — All rights reserved by Luminous.
