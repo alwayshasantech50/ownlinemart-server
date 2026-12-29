@@ -6,8 +6,13 @@ The backend manages authentication, authorization, digital product uploads, mark
 
 ## Live Links
 
-- Server API: Pending deployment
-- Client Website: Pending deployment
+- [Live Website](https://ownlinemart-client.vercel.app)
+- [Live Server](https://ownlinemart-server.vercel.app)
+
+## GitHub Repositories
+
+- [Client Repository](https://github.com/alwayshasantech50/ownlinemart-client)
+- [Server Repository](https://github.com/alwayshasantech50/ownlinemart-server)
 
 ## Core Features
 
