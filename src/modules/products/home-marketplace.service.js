@@ -35,19 +35,15 @@ export const getMarketplaceHome = async (db) => {
                     {
                         $sort: {
                             averageRating: -1,
-
                             totalReviews: -1,
-
                             totalSales: -1,
-
                             createdAt: -1,
-
                             _id: -1,
                         },
                     },
 
                     {
-                        $limit: 4,
+                        $limit: 6,
                     },
 
                     {
@@ -67,11 +63,8 @@ export const getMarketplaceHome = async (db) => {
                     {
                         $sort: {
                             totalSales: -1,
-
                             averageRating: -1,
-
                             totalReviews: -1,
-
                             _id: -1,
                         },
                     },
@@ -89,7 +82,6 @@ export const getMarketplaceHome = async (db) => {
                     {
                         $sort: {
                             createdAt: -1,
-
                             _id: -1,
                         },
                     },
@@ -100,6 +92,107 @@ export const getMarketplaceHome = async (db) => {
 
                     {
                         $project: publicProjection,
+                    },
+                ],
+
+                // Retrieve genuine reviews belonging
+                // to publicly available products.
+
+                customerReviews: [
+                    {
+                        $project: {
+                            _id: 1,
+                            name: 1,
+                        },
+                    },
+
+                    {
+                        $set: {
+                            publicProductId: {
+                                $toString: "$_id",
+                            },
+                        },
+                    },
+
+                    {
+                        $lookup: {
+                            from: "reviews",
+
+                            localField:
+                                "publicProductId",
+
+                            foreignField:
+                                "productId",
+
+                            pipeline: [
+                                {
+                                    $sort: {
+                                        createdAt: -1,
+                                        _id: -1,
+                                    },
+                                },
+
+                                {
+                                    $limit: 4,
+                                },
+
+                                {
+                                    $project: {
+                                        _id: 1,
+                                        buyerName: 1,
+                                        rating: 1,
+                                        comment: 1,
+                                        createdAt: 1,
+                                    },
+                                },
+                            ],
+
+                            as: "reviews",
+                        },
+                    },
+
+                    {
+                        $unwind: "$reviews",
+                    },
+
+                    {
+                        $sort: {
+                            "reviews.createdAt": -1,
+                            "reviews._id": -1,
+                        },
+                    },
+
+                    {
+                        $limit: 4,
+                    },
+
+                    {
+                        $project: {
+                            _id: 0,
+
+                            id: {
+                                $toString:
+                                    "$reviews._id",
+                            },
+
+                            productId:
+                                "$publicProductId",
+
+                            productName:
+                                "$name",
+
+                            buyerName:
+                                "$reviews.buyerName",
+
+                            rating:
+                                "$reviews.rating",
+
+                            comment:
+                                "$reviews.comment",
+
+                            createdAt:
+                                "$reviews.createdAt",
+                        },
                     },
                 ],
 
@@ -137,11 +230,8 @@ export const getMarketplaceHome = async (db) => {
                     {
                         $sort: {
                             totalSales: -1,
-
                             totalProducts: -1,
-
                             totalReviews: -1,
-
                             _id: 1,
                         },
                     },
@@ -251,6 +341,9 @@ export const getMarketplaceHome = async (db) => {
 
         latestProducts:
             result?.latestProducts || [],
+
+        customerReviews:
+            result?.customerReviews || [],
 
         categories: publicCategories,
 
