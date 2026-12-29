@@ -1,6 +1,79 @@
 export const supportTopics = [
 
     {
+        id: "profile-photo",
+
+        title: "Adding and updating a profile photo",
+
+        keywords: [
+            "profile photo",
+            "profile image",
+            "profile picture",
+            "profile photo url",
+            "profile image url",
+            "profile picture url",
+            "profile photo link",
+            "registration photo",
+            "registration image",
+            "add profile photo",
+            "add profile image",
+            "update profile photo",
+            "update profile image",
+            "change profile photo",
+            "change profile image",
+            "change profile picture",
+            "upload profile photo",
+            "upload profile image",
+            "create profile image",
+            "put profile image",
+            "add or update my profile photo",
+            "update my profile photo",
+            "imgbb",
+            "img bb",
+            "direct image link",
+            "direct image url",
+            "photo direct link",
+            "image direct link",
+            "host image",
+            "image hosting",
+        ],
+
+        answer: [
+            "Of course! 😉 Adding or updating your profile photo on OwnlineMart is very easy. All you need is a direct image URL. I recommend using ImgBB, a free image-hosting website.",
+
+            "STEP 1 — CREATE AN IMGBB ACCOUNT",
+
+            "Visit https://imgbb.com and create an account using your email address, username and password. You can also use an available social sign-in option. Complete any verification steps if requested, then sign in.",
+
+            "STEP 2 — UPLOAD YOUR PROFILE PHOTO",
+
+            "Click Start Uploading, select your preferred profile photo from your device, and upload it. If an automatic deletion option appears, select Don't auto delete so that your image remains available.",
+
+            "STEP 3 — COPY THE DIRECT IMAGE LINK",
+
+            "After uploading, locate the Embed Codes or sharing options and select Direct Links if available. Copy the complete HTTPS image URL. It will usually look similar to https://i.ibb.co/.../profile.jpg. This is only an example; use the actual link generated for your image.",
+
+            "If you cannot find the direct link, open your uploaded image in ImgBB, right-click the image, and select Copy image address. On mobile, press and hold the image to find the available image-link options.",
+
+            "Make sure you copy the actual image URL, not an ImgBB viewing page, HTML code or BBCode. Open your copied URL in a new browser tab to confirm that it displays the image directly.",
+
+            "STEP 4 — ADD A PHOTO DURING REGISTRATION",
+
+            "Return to OwnlineMart and open the Register page. Fill in your name, email and password, then paste the copied image URL into the Profile photo URL field. Complete your registration, and your profile photo should appear when you sign in.",
+
+            "STEP 5 — UPDATE AN EXISTING PROFILE PHOTO",
+
+            "If you already have an OwnlineMart account, sign in and open your Dashboard > Profile. Replace your existing profile image URL with the new direct image link from ImgBB, then save your changes.",
+
+            "That's it! 🎉 Your updated photo should appear in your profile, navigation bar and dashboard. Only upload photos you have permission to share, because hosted profile images may be publicly accessible.",
+
+            "If the photo does not appear, check whether your image URL is correct, publicly accessible and has not expired.",
+        ].join("\n\n"),
+
+        links: [],
+    },
+
+    {
         id: "luminous",
 
         title: "About Luminous (Lamia Akter)",
